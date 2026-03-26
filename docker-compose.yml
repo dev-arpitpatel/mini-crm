@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: mini_crm
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - mini_crm_pgdata:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: ./backend
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgres://postgres:postgres@db:5432/mini_crm?sslmode=disable
+      JWT_SECRET: "change-me-in-production-please"
+      JWT_EXPIRES_IN: "7d"
+      CORS_ORIGIN: "http://localhost:3000"
+    depends_on:
+      - db
+    ports:
+      - "4000:4000"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: "http://backend:4000"
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
+volumes:
+  mini_crm_pgdata:
+
